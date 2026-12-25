@@ -1,0 +1,39 @@
+{
+  "model_version": "DroneCNN_v3_Final_Merged",
+  "sample_rate": 16000,
+  "n_mels": 96,
+  "n_fft": 1024,
+  "hop_length": 256,
+  "optimal_f1_threshold": 0.59,
+  "low_far_alert_threshold": 0.31,
+  "recommended_rms_gate_dbfs": -48.0,
+  "recommended_notch_hz": 256.0,
+  "best_epoch": 23,
+  "overfit_status": "GOOD GENERALIZATION",
+  "test_metrics_opt": {
+    "acc": 0.9783074450990894,
+    "prec": 0.9728629579375848,
+    "rec": 0.9215938303341902,
+    "far": 0.006765899864682003,
+    "f1": 0.9465346534653465,
+    "auc": 0.9931523527590609,
+    "pr_auc": 0.9861903074678094,
+    "tn": 2936,
+    "fp": 20,
+    "fn": 61,
+    "tp": 717
+  },
+  "test_metrics_alert": {
+    "acc": 0.9758971612212105,
+    "prec": 0.9164648910411622,
+    "rec": 0.9730077120822622,
+    "far": 0.02334235453315291,
+    "f1": 0.9438902743142145,
+    "auc": 0.9931523527590609,
+    "pr_auc": 0.9861903074678094,
+    "tn": 2887,
+    "fp": 69,
+    "fn": 21,
+    "tp": 757
+  }
+}

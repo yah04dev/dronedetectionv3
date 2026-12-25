@@ -1,0 +1,182 @@
+{
+  "description": "Evaluation-only re-scoring of the existing DroneCNN v3 checkpoint; no retraining or OTA recording.",
+  "thresholds_from_metadata": {
+    "alert": 0.31,
+    "optimal_f1": 0.59
+  },
+  "full_test": {
+    "n": 3734,
+    "n_drone": 778,
+    "n_negative": 2956,
+    "roc_auc": 0.9932,
+    "alert_mode": {
+      "threshold": 0.31,
+      "n": 3734,
+      "n_drone": 778,
+      "n_negative": 2956,
+      "accuracy_pct": 97.59,
+      "precision_pct": 91.65,
+      "recall_pct": 97.3,
+      "recall_wilson_95_pct": [
+        95.91,
+        98.23
+      ],
+      "far_pct": 2.33,
+      "far_wilson_95_pct": [
+        1.85,
+        2.94
+      ],
+      "f1": 0.9439,
+      "tp": 757,
+      "fn": 21,
+      "tn": 2887,
+      "fp": 69
+    },
+    "optimal_f1_mode": {
+      "threshold": 0.59,
+      "n": 3734,
+      "n_drone": 778,
+      "n_negative": 2956,
+      "accuracy_pct": 97.83,
+      "precision_pct": 97.29,
+      "recall_pct": 92.16,
+      "recall_wilson_95_pct": [
+        90.06,
+        93.85
+      ],
+      "far_pct": 0.68,
+      "far_wilson_95_pct": [
+        0.44,
+        1.04
+      ],
+      "f1": 0.9465,
+      "tp": 717,
+      "fn": 61,
+      "tn": 2936,
+      "fp": 20
+    }
+  },
+  "non_itu_including_esp32_hum": {
+    "n": 2910,
+    "n_drone": 104,
+    "n_negative": 2806,
+    "roc_auc": 0.9572,
+    "alert_mode": {
+      "threshold": 0.31,
+      "n": 2910,
+      "n_drone": 104,
+      "n_negative": 2806,
+      "accuracy_pct": 97.11,
+      "precision_pct": 56.41,
+      "recall_pct": 84.62,
+      "recall_wilson_95_pct": [
+        76.46,
+        90.3
+      ],
+      "far_pct": 2.42,
+      "far_wilson_95_pct": [
+        1.92,
+        3.06
+      ],
+      "f1": 0.6769,
+      "tp": 88,
+      "fn": 16,
+      "tn": 2738,
+      "fp": 68
+    },
+    "optimal_f1_mode": {
+      "threshold": 0.59,
+      "n": 2910,
+      "n_drone": 104,
+      "n_negative": 2806,
+      "accuracy_pct": 98.28,
+      "precision_pct": 78.72,
+      "recall_pct": 71.15,
+      "recall_wilson_95_pct": [
+        61.82,
+        78.98
+      ],
+      "far_pct": 0.71,
+      "far_wilson_95_pct": [
+        0.46,
+        1.1
+      ],
+      "f1": 0.7475,
+      "tp": 74,
+      "fn": 30,
+      "tn": 2786,
+      "fp": 20
+    }
+  },
+  "non_itu_excluding_per_clip_esp32_hum": {
+    "n": 2847,
+    "n_drone": 104,
+    "n_negative": 2743,
+    "roc_auc": 0.9572,
+    "alert_mode": {
+      "threshold": 0.31,
+      "n": 2847,
+      "n_drone": 104,
+      "n_negative": 2743,
+      "accuracy_pct": 97.05,
+      "precision_pct": 56.41,
+      "recall_pct": 84.62,
+      "recall_wilson_95_pct": [
+        76.46,
+        90.3
+      ],
+      "far_pct": 2.48,
+      "far_wilson_95_pct": [
+        1.96,
+        3.13
+      ],
+      "f1": 0.6769,
+      "tp": 88,
+      "fn": 16,
+      "tn": 2675,
+      "fp": 68
+    },
+    "optimal_f1_mode": {
+      "threshold": 0.59,
+      "n": 2847,
+      "n_drone": 104,
+      "n_negative": 2743,
+      "accuracy_pct": 98.24,
+      "precision_pct": 78.72,
+      "recall_pct": 71.15,
+      "recall_wilson_95_pct": [
+        61.82,
+        78.98
+      ],
+      "far_pct": 0.73,
+      "far_wilson_95_pct": [
+        0.47,
+        1.12
+      ],
+      "f1": 0.7475,
+      "tp": 74,
+      "fn": 30,
+      "tn": 2723,
+      "fp": 20
+    }
+  },
+  "test_source_counts": {
+    "drone_kaggle": 60,
+    "drone_youtube": 44,
+    "itu_bg": 150,
+    "itu_drone": 674,
+    "no_drone_birds": 47,
+    "no_drone_engines_vehicles": 234,
+    "no_drone_esc50": 307,
+    "no_drone_esp32_hum": 63,
+    "no_drone_kaggle_unknown": 1625,
+    "no_drone_music": 222,
+    "no_drone_speech": 308
+  },
+  "excluded_from_filtered_non_itu": {
+    "itu_drone": 674,
+    "itu_bg": 150,
+    "no_drone_esp32_hum": 63
+  },
+  "interpretation_note": "The filtered non-ITU subset excludes the per-clip-split ESP32-hum test clips. It should not be described as perfectly duplicate-free across all corpora: the manuscript still notes incomplete Freesound-ID cross-matching for ESC-50/UrbanSound8K."
+}

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Acoustic Drone Monitor // ESP32 & M5StickC Plus 2</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #131a22; --border: #24303e;
+    --text: #e6edf3; --muted: #8b949e; --ok: #2ea043; --alert: #f85149; --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+  .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+  h1 { margin: 0; font-size: 17px; letter-spacing: 1px; }
+  .badge { padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+  .online { background: rgba(46,160,67,.2); color: var(--ok); border: 1px solid var(--ok); }
+  .offline { background: rgba(248,81,73,.2); color: var(--alert); border: 1px solid var(--alert); }
+
+  .banner {
+    padding: 24px; border-radius: 8px; text-align: center; border: 2px solid var(--border);
+    background: var(--panel); transition: all 0.2s ease;
+  }
+  .banner.clear { border-color: var(--ok); }
+  .banner.alert { border-color: var(--alert); background: rgba(248,81,73,.15); animation: pulse 0.8s infinite; }
+  @keyframes pulse { 50% { background: rgba(248,81,73,.32); } }
+  .status-title { font-size: 28px; font-weight: bold; letter-spacing: 2px; }
+  .status-sub { color: var(--muted); margin-top: 6px; font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px; }
+  .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .val { font-size: 22px; font-weight: bold; margin-top: 6px; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .slider-wrap { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  input[type="range"] { width: 160px; accent-color: var(--accent); }
+
+  .test-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .test-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  canvas { width: 100%; height: 150px; background: #090d12; border-radius: 4px; margin-top: 8px; display: block; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  button, a.btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 12px;
+  }
+  button:hover, a.btn:hover { border-color: var(--accent); }
+  button.drone-btn { border-color: var(--alert); }
+  button.safe-btn { border-color: var(--ok); }
+  audio { height: 28px; width: 190px; vertical-align: middle; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } .charts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ACOUSTIC C-UAS MONITOR // ESP32 &amp; M5STICKC PLUS 2</h1>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <a id="pdfLink" class="btn" href="/report" target="_blank" style="display:none;">20% TEST PDF</a>
+      <a id="hwPdfLink" class="btn" href="/hw-report" target="_blank" style="display:none;">ESP32 HW PDF</a>
+      <button id="soundBtn">ALARM SOUND: OFF</button>
+      <span id="connBadge" class="badge offline">SENSOR OFFLINE</span>
+    </div>
+  </header>
+
+  <div id="banner" class="banner">
+    <div id="statusTitle" class="status-title">WAITING FOR AUDIO STREAM</div>
+    <div id="statusSub" class="status-sub">Point ESP32 / M5StickC Plus 2 to your PC IP on UDP port 5005</div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="label">Drone Probability</div><div id="probVal" class="val">0.0%</div></div>
+    <div class="card"><div class="label">Peak Frequency</div><div id="hzVal" class="val">0 Hz</div></div>
+    <div class="card"><div class="label">Audio Level</div><div id="dbVal" class="val">-80.0 dB</div></div>
+    <div class="card"><div class="label">UDP Rate / Node</div><div id="netVal" class="val">0 pkt/s</div></div>
+  </div>
+
+  <div class="card test-bar">
+    <div>
+      <div class="label">20% Held-Out Test Folder Player (play near ESP32 mic)</div>
+      <div id="testInfo" style="font-size:12px; color:var(--muted); margin-top:4px;">Loading ./test/ folder stats...</div>
+    </div>
+    <div class="test-btns">
+      <button class="drone-btn" onclick="playTestClip('drone')">PLAY UNSEEN DRONE</button>
+      <button class="safe-btn" onclick="playTestClip('no_drone')">PLAY UNSEEN NO-DRONE</button>
+      <audio id="testPlayer" controls></audio>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="slider-wrap">
+      <span class="label">Alert Threshold:</span>
+      <input id="thrSlider" type="range" min="30" max="95" value="75" step="5" />
+      <strong id="thrText">75%</strong>
+    </div>
+    <div class="label" id="pcIpInfo">Server UDP Target: detecting...</div>
+  </div>
+
+  <div class="charts">
+    <div class="card">
+      <div class="label">Live Probability Timeline (last 30s)</div>
+      <canvas id="probCanvas" width="450" height="150"></canvas>
+    </div>
+    <div class="card">
+      <div class="label">Live Audio Spectrum (50 Hz – 4000 Hz)</div>
+      <canvas id="specCanvas" width="450" height="150"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">Detection Event Log (auto-saved to /alerts/*.wav)</div>
+    <table>
+      <thead><tr><th>Time</th><th>Confidence</th><th>Peak Freq</th><th>Saved Audio Clip</th></tr></thead>
+      <tbody id="logBody"><tr><td colspan="4" style="color:var(--muted)">No detections yet.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const probHistory = new Array(120).fill(0);
+  let soundEnabled = false;
+  let audioCtx = null;
+  let currentThreshold = 75;
+  let lastEventsKey = "";
+
+  async function playTestClip(category) {
+    try {
+      const res = await fetch(`/api/test-sample/${category}`);
+      if (!res.ok) {
+        alert("Test folder not found yet. Run 1_RUN_ME_WINDOWS.bat first.");
+        return;
+      }
+      const data = await res.json();
+      const player = document.getElementById("testPlayer");
+      player.src = data.url;
+      player.play();
+      document.getElementById("testInfo").textContent = `Playing ./test/${data.category}/${data.file}`;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  document.getElementById("soundBtn").onclick = () => {
+    soundEnabled = !soundEnabled;
+    document.getElementById("soundBtn").textContent = soundEnabled ? "ALARM SOUND: ON" : "ALARM SOUND: OFF";
+    if (soundEnabled && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  };
+
+  const thrSlider = document.getElementById("thrSlider");
+  const thrText = document.getElementById("thrText");
+  thrSlider.oninput = () => {
+    currentThreshold = Number(thrSlider.value);
+    thrText.textContent = `${currentThreshold}%`;
+  };
+  thrSlider.onchange = async () => {
+    await fetch("/api/threshold", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threshold: Number(thrSlider.value) / 100.0 }),
+    });
+  };
+
+  function beep() {
+    if (!soundEnabled || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+  }
+
+  function drawProbChart() {
+    const c = document.getElementById("probCanvas"), ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    const yThr = c.height * (1 - currentThreshold / 100);
+    ctx.strokeStyle = "rgba(248,81,73,0.55)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(0, yThr); ctx.lineTo(c.width, yThr); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = "#58a6ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    probHistory.forEach((v, i) => {
+      const x = (i / (probHistory.length - 1)) * c.width;
+      const y = c.height - (v / 100) * c.height;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function drawSpectrum(bars, alert) {
+    const c = document.getElementById("specCanvas"), ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    const w = c.width / bars.length;
+    ctx.fillStyle = alert ? "#f85149" : "#2ea043";
+    bars.forEach((v, i) => {
+      const h = v * (c.height - 6);
+      ctx.fillRect(i * w + 1, c.height - h, Math.max(w - 2, 1), h);
+    });
+  }
+
+  function connectWS() {
+    const ws = new WebSocket(`ws://${location.host}/ws`);
+    ws.onmessage = (e) => {
+      const d = JSON.parse(e.data);
+      const badge = document.getElementById("connBadge");
+      const banner = document.getElementById("banner");
+      const title = document.getElementById("statusTitle");
+      const sub = document.getElementById("statusSub");
+
+      if (d.pc_ip) {
+        document.getElementById("pcIpInfo").textContent = `ESP32 SERVER_IP = ${d.pc_ip} (UDP 5005)`;
+      }
+      if (d.has_pdf) document.getElementById("pdfLink").style.display = "inline-block";
+      if (d.has_hw_pdf) document.getElementById("hwPdfLink").style.display = "inline-block";
+      if (d.test_counts && document.getElementById("testInfo").textContent.startsWith("Loading")) {
+        document.getElementById("testInfo").textContent =
+          `Ready in ./test/ -> ${d.test_counts.drone} unseen drone WAVs + ${d.test_counts.no_drone} no-drone WAVs`;
+      }
+
+      if (!d.online) {
+        badge.className = "badge offline"; badge.textContent = "SENSOR OFFLINE";
+        banner.className = "banner";
+        title.textContent = "WAITING FOR AUDIO STREAM";
+        sub.textContent = `No UDP packets received on ${d.pc_ip || "this PC"}:5005 in the last 2s`;
+      } else {
+        badge.className = "badge online"; badge.textContent = `ONLINE (${d.sender_ip})`;
+        if (d.alert) {
+          banner.className = "banner alert";
+          title.textContent = "DRONE DETECTED";
+          sub.textContent = `Confidence ${d.prob}% | Dominant Harmonic ${d.peak_hz} Hz`;
+          beep();
+        } else {
+          banner.className = "banner clear";
+          title.textContent = "AIRSPACE CLEAR";
+          sub.textContent = `Continuous acoustic monitoring active (raw score: ${d.raw_prob}%)`;
+        }
+      }
+
+      document.getElementById("probVal").textContent = `${d.prob}%`;
+      document.getElementById("hzVal").textContent = `${d.peak_hz} Hz`;
+      document.getElementById("dbVal").textContent = `${d.rms_db} dB`;
+      document.getElementById("netVal").textContent = `${d.pkt_rate} pkt/s`;
+
+      probHistory.push(d.prob);
+      probHistory.shift();
+      drawProbChart();
+      drawSpectrum(d.spectrum || [], d.alert);
+
+      const eventsKey = JSON.stringify(d.events || []);
+      if (eventsKey !== lastEventsKey) {
+        lastEventsKey = eventsKey;
+        const tbody = document.getElementById("logBody");
+        if (d.events && d.events.length > 0) {
+          tbody.innerHTML = d.events.map(ev =>
+            `<tr>
+              <td>${ev.time}</td>
+              <td>${ev.confidence}%</td>
+              <td>${ev.peak_hz} Hz</td>
+              <td><audio controls preload="none" src="/alerts/${ev.file}"></audio> <a class="btn" href="/alerts/${ev.file}" download>${ev.file}</a></td>
+            </tr>`
+          ).join("");
+        }
+      }
+    };
+    ws.onclose = () => setTimeout(connectWS, 1500);
+  }
+  connectWS();
+</script>
+</body>
+</html>
